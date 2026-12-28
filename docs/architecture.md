@@ -1,0 +1,745 @@
+# Arquitectura de Ándale Mype
+
+## 1. Introducción
+
+Ándale Mype es una aplicación móvil de punto de venta, inventario y gestión comercial para pequeños y medianos negocios.
+
+Está desarrollada con React Native y Expo utilizando JavaScript, sin TypeScript.
+
+La aplicación utiliza una arquitectura Local First: todas las operaciones comerciales se registran primero en la base de datos local SQLite y posteriormente se sincronizan automáticamente con Supabase cuando existe conectividad.
+
+Un negocio puede utilizar varios dispositivos asociados a una misma cuenta. Cada dispositivo conserva su propia base de datos local y sincroniza sus operaciones con el negocio central.
+
+### Objetivos arquitectónicos
+
+- Mantener una estructura modular y fácil de mantener.
+- Separar interfaz, lógica de negocio y persistencia.
+- Permitir funcionamiento completo sin conexión.
+- Sincronizar automáticamente información entre dispositivos.
+- Evitar duplicación de datos y operaciones.
+- Facilitar la incorporación de nuevas funcionalidades.
+- Mantener una única fuente de verdad para los valores visuales.
+- Evitar dependencias innecesarias y sobrearquitectura.
+
+---
+
+## 2. Tecnologías principales
+
+| Tecnología | Responsabilidad |
+|---|---|
+| React Native | Interfaz móvil |
+| Expo | Entorno de desarrollo y funcionalidades nativas |
+| Expo Router | Navegación |
+| JavaScript | Lenguaje de programación |
+| Expo SQLite | Base de datos local |
+| Supabase | Backend y almacenamiento remoto |
+| PostgreSQL | Base de datos remota |
+| Supabase Realtime | Recepción de cambios remotos |
+| Expo Network | Detección de conectividad |
+| Expo Notifications | Notificaciones |
+| Expo Print | Generación de documentos PDF |
+| Expo Sharing | Compartir documentos |
+| Expo Document Picker | Selección de archivos |
+| Expo File System | Gestión de archivos |
+
+Las dependencias deberán instalarse con versiones compatibles con el SDK de Expo utilizado.
+
+---
+
+## 3. Estructura general
+
+```text
+andale-mype/
+│
+├── app/
+├── src/
+│   ├── components/
+│   ├── features/
+│   ├── database/
+│   ├── sync/
+│   ├── services/
+│   ├── hooks/
+│   ├── providers/
+│   ├── lib/
+│   ├── constants/
+│   ├── utils/
+│   └── validations/
+│
+├── theme/
+├── assets/
+├── docs/
+├── supabase/
+│
+├── .env.example
+├── .gitignore
+├── app.json
+├── babel.config.js
+├── package.json
+└── README.md
+```
+
+---
+
+## 4. Directorio app/
+
+Responsabilidad: navegación y definición de rutas mediante Expo Router.
+
+Esta carpeta no contiene lógica comercial, consultas SQL ni comunicación directa con Supabase.
+
+### Estructura
+
+```text
+app/
+├── _layout.jsx
+├── index.jsx
+│
+├── (auth)/
+│   ├── _layout.jsx
+│   ├── login.jsx
+│   └── register.jsx
+│
+├── (tabs)/
+│   ├── _layout.jsx
+│   ├── index.jsx
+│   ├── products/
+│   ├── movements/
+│   ├── reports/
+│   └── settings/
+│
+├── sales/
+│   ├── _layout.jsx
+│   ├── index.jsx
+│   ├── create.jsx
+│   └── [id].jsx
+│
+└── modals/
+```
+
+### Responsabilidades
+
+- Definir las pantallas.
+- Organizar los grupos de navegación.
+- Configurar layouts.
+- Definir rutas dinámicas.
+- Presentar modales.
+- Conectar rutas con componentes de features.
+
+Las pantallas pueden importar componentes y hooks de `src/features/`.
+
+No deben contener implementaciones completas de servicios o repositorios.
+
+---
+
+## 5. Directorio src/components/
+
+Contiene componentes visuales reutilizables.
+
+### ui/
+
+Componentes básicos de interfaz.
+
+Ejemplos:
+
+- Button
+- Text
+- Input
+- Badge
+- Chip
+- Card
+- Divider
+- Modal
+- Select
+- Checkbox
+- Switch
+- Avatar
+- Loader
+- EmptyState
+
+Estos componentes deben ser independientes de las reglas comerciales.
+
+### shared/
+
+Componentes visuales compartidos entre diferentes funcionalidades.
+
+Ejemplos:
+
+- Screen
+- Header
+- SearchBar
+- FilterBar
+- FloatingActionButton
+- ConfirmDialog
+- DateRangePicker
+- Pagination
+- ConnectionIndicator
+
+Diferencia:
+
+`ui/` contiene componentes visuales básicos.
+
+`shared/` contiene componentes de interfaz más completos que pueden reutilizarse en diferentes módulos.
+
+---
+
+## 6. Directorio src/features/
+
+Es el núcleo funcional de la aplicación.
+
+Cada feature representa una funcionalidad específica del negocio y contiene los archivos necesarios para implementarla.
+
+### Módulos
+
+| Feature | Responsabilidad |
+|---|---|
+| auth | Autenticación y sesión |
+| dashboard | Inicio y estadísticas |
+| products | Productos y catálogo |
+| categories | Categorías |
+| customers | Clientes |
+| suppliers | Proveedores |
+| payments | Métodos de pago |
+| sales | Registro y detalle de ventas |
+| movements | Historial de movimientos |
+| inventory | Stock, lotes y vencimientos |
+| reports | Reportes comerciales |
+| business | Información del negocio |
+| notifications | Alertas y notificaciones |
+| backups | Exportación y restauración |
+| devices | Dispositivos asociados |
+
+### Estructura interna recomendada
+
+```text
+features/products/
+│
+├── components/
+├── hooks/
+├── services/
+├── repositories/
+├── utils/
+└── validations/
+```
+
+No es obligatorio crear todos los directorios en cada feature.
+
+### components/
+
+Componentes visuales exclusivos del módulo.
+
+Ejemplo:
+
+- ProductCard
+- ProductForm
+- ProductFilters
+- ProductStock
+
+### hooks/
+
+Hooks para administrar estados y operaciones relacionadas con la interfaz.
+
+Ejemplo:
+
+- useProducts
+- useProduct
+- useProductForm
+
+Los hooks no deben contener consultas SQL directamente.
+
+### services/
+
+Implementan las reglas y operaciones del negocio.
+
+Ejemplo:
+
+- products.service.js
+- sales.service.js
+- inventory.service.js
+
+Un servicio puede coordinar varios repositorios dentro de una transacción.
+
+### repositories/
+
+Contienen las operaciones de lectura y escritura sobre la base de datos.
+
+Ejemplo:
+
+- products.repository.js
+- sales.repository.js
+
+Los repositorios no implementan decisiones comerciales ni manejan componentes visuales.
+
+### utils/
+
+Funciones auxiliares propias del módulo.
+
+### validations/
+
+Reglas de validación de formularios y datos del módulo.
+
+---
+
+## 7. Directorio src/database/
+
+Responsabilidad: persistencia y acceso a bases de datos.
+
+Se divide en dos entornos.
+
+### sqlite/
+
+Base de datos local principal.
+
+```text
+database/sqlite/
+├── client.js
+├── migrations/
+├── repositories/
+└── helpers/
+```
+
+#### client.js
+
+Inicializa y administra la conexión SQLite.
+
+#### migrations/
+
+Contiene migraciones incrementales para crear y actualizar el esquema local.
+
+Cada modificación estructural debe registrarse mediante una migración.
+
+#### repositories/
+
+Implementa consultas locales y operaciones CRUD.
+
+Los repositorios pertenecientes a una feature se ubican preferentemente dentro de su módulo. Esta carpeta puede reservarse para repositorios realmente compartidos.
+
+#### helpers/
+
+Funciones comunes para transacciones, consultas y operaciones de SQLite.
+
+### supabase/
+
+Contiene la configuración del cliente y funcionalidades de acceso remoto.
+
+```text
+database/supabase/
+├── client.js
+├── repositories/
+└── helpers/
+```
+
+El cliente Supabase se configura una sola vez.
+
+Las operaciones remotas de sincronización se mantienen separadas de las consultas operativas locales.
+
+---
+
+## 8. Directorio src/sync/
+
+Responsabilidad: sincronización bidireccional entre SQLite y Supabase.
+
+```text
+sync/
+├── engine/
+├── queue/
+├── inbound/
+├── outbound/
+├── conflicts/
+└── sync.service.js
+```
+
+### engine/
+
+Controla el ciclo de sincronización.
+
+Responsabilidades:
+
+- Iniciar sincronización.
+- Coordinar procesos.
+- Detectar operaciones pendientes.
+- Gestionar reintentos.
+- Evitar ejecuciones simultáneas.
+
+### queue/
+
+Administra las operaciones pendientes de sincronización.
+
+Implementa el patrón Outbox.
+
+### inbound/
+
+Recibe cambios desde Supabase y actualiza SQLite.
+
+### outbound/
+
+Envía operaciones locales a Supabase.
+
+### conflicts/
+
+Contiene las reglas de resolución de conflictos.
+
+No todas las entidades tendrán la misma estrategia de resolución.
+
+Por ejemplo, los movimientos de inventario y ventas deben conservar su trazabilidad.
+
+### sync.service.js
+
+Punto de entrada para iniciar y consultar el estado de sincronización.
+
+### Reglas
+
+- Toda operación comercial se guarda primero en SQLite.
+- La operación y su registro Outbox se guardan en una misma transacción.
+- Las operaciones tienen identificadores únicos.
+- Los reintentos deben ser idempotentes.
+- No se eliminan operaciones pendientes sin confirmación.
+- Los cambios remotos se aplican localmente de forma transaccional.
+- Se debe evitar que un cambio recibido vuelva a generar una operación saliente infinita.
+
+---
+
+## 9. Directorio src/services/
+
+Contiene integraciones y funcionalidades técnicas que no pertenecen exclusivamente a una feature.
+
+```text
+services/
+├── api/
+├── storage/
+├── documents/
+├── scanner/
+├── connectivity/
+└── exports/
+```
+
+### api/
+
+Integraciones con servicios externos.
+
+Ejemplos:
+
+- Consulta de DNI.
+- Consulta de RUC.
+- Servicios de terceros.
+
+### storage/
+
+Gestión de archivos e imágenes.
+
+### documents/
+
+Generación de documentos.
+
+Ejemplos:
+
+- Nota de venta PDF.
+- Documentos comerciales.
+
+### scanner/
+
+Escaneo de códigos de barras.
+
+### connectivity/
+
+Detección de conectividad y estado de red.
+
+### exports/
+
+Exportación de información.
+
+Ejemplos:
+
+- XLSX.
+- CSV.
+- PDF.
+
+La lógica específica de qué datos exportar pertenece al módulo correspondiente.
+
+---
+
+## 10. Directorio src/hooks/
+
+Contiene hooks globales compartidos por diferentes features.
+
+Ejemplos:
+
+- useConnectivity
+- useAppState
+- useSyncStatus
+
+Los hooks exclusivos de una funcionalidad permanecen dentro de su feature.
+
+---
+
+## 11. Directorio src/providers/
+
+Contiene proveedores de contexto global.
+
+Ejemplos:
+
+- AuthProvider
+- BusinessProvider
+- SyncProvider
+- DatabaseProvider
+
+Se utilizan cuando varios componentes necesitan acceder al mismo estado o servicio.
+
+No se debe utilizar Context para almacenar indiscriminadamente todos los datos de la aplicación.
+
+---
+
+## 12. Directorio src/lib/
+
+Configuración e inicialización de librerías externas.
+
+Ejemplos:
+
+- Configuración de Supabase.
+- Configuración de SQLite si requiere integración global.
+- Adaptadores de librerías.
+
+No debe convertirse en una carpeta de servicios comerciales.
+
+---
+
+## 13. Directorio src/constants/
+
+Contiene constantes globales no visuales.
+
+Ejemplos:
+
+- Tipos de movimientos.
+- Estados de ventas.
+- Tipos de documentos.
+- Configuración de paginación.
+- Claves de almacenamiento.
+
+Los valores de diseño no deben almacenarse aquí.
+
+---
+
+## 14. Directorio src/utils/
+
+Funciones auxiliares puras y reutilizables.
+
+Ejemplos:
+
+- Formatear moneda.
+- Formatear fechas.
+- Normalizar documentos.
+- Generar identificadores auxiliares.
+
+Las funciones deben ser independientes de React cuando sea posible.
+
+---
+
+## 15. Directorio src/validations/
+
+Contiene validaciones globales reutilizables.
+
+Ejemplos:
+
+- Validación de DNI.
+- Validación de RUC.
+- Validación de números.
+- Validación de documentos.
+
+Las validaciones específicas de formularios permanecen en cada feature.
+
+---
+
+## 16. Directorio theme/
+
+Es la única fuente de verdad para los valores visuales de la aplicación.
+
+```text
+theme/
+├── tokens.jsx
+└── index.js
+```
+
+### tokens.jsx
+
+Contiene los tokens de diseño:
+
+- Colores.
+- Tipografías.
+- Tamaños.
+- Espaciados.
+- Radios.
+- Bordes.
+- Dimensiones.
+- Opacidades.
+- Iconografía.
+- Elevaciones.
+
+Los componentes deben consumir estos valores.
+
+No se deben introducir valores visuales hardcodeados cuando exista un token equivalente.
+
+### index.js
+
+Permite centralizar las exportaciones del sistema de diseño.
+
+---
+
+## 17. Directorio assets/
+
+Contiene los recursos estáticos de la aplicación.
+
+```text
+assets/
+├── fonts/
+├── icons/
+└── images/
+```
+
+No se deben almacenar aquí archivos comerciales generados por los usuarios.
+
+---
+
+## 18. Directorio docs/
+
+Contiene la documentación oficial del proyecto.
+
+| Archivo | Contenido |
+|---|---|
+| architecture.md | Arquitectura y organización del código |
+| database.md | Modelo de datos local y remoto |
+| synchronization.md | Funcionamiento de la sincronización |
+| business-rules.md | Reglas comerciales |
+| development.md | Instalación y flujo de desarrollo |
+
+Toda modificación importante de arquitectura debe reflejarse en la documentación.
+
+---
+
+## 19. Directorio supabase/
+
+Contiene los recursos propios del backend remoto.
+
+```text
+supabase/
+├── migrations/
+├── functions/
+└── config.toml
+```
+
+### migrations/
+
+Migraciones SQL de PostgreSQL.
+
+Incluye:
+
+- Tablas.
+- Relaciones.
+- Índices.
+- Restricciones.
+- RLS.
+- Funciones.
+- Triggers.
+
+### functions/
+
+Supabase Edge Functions.
+
+Se utilizarán cuando una operación requiera ejecución segura en el servidor.
+
+Ejemplos:
+
+- Reserva de numeración central.
+- Operaciones privilegiadas.
+- Integraciones externas que requieren secretos.
+
+La lógica comercial no debe duplicarse innecesariamente entre SQLite y PostgreSQL.
+
+---
+
+# 20. Reglas generales de desarrollo
+
+## Separación de responsabilidades
+
+1. Las pantallas pertenecen a `app/`.
+2. Los componentes visuales pertenecen a `components/`.
+3. Las funcionalidades pertenecen a `features/`.
+4. La lógica comercial pertenece a `services/`.
+5. La persistencia pertenece a `repositories/`.
+6. La sincronización pertenece a `sync/`.
+7. La configuración externa pertenece a `lib/` o `services/`, según su responsabilidad.
+
+## Persistencia
+
+1. SQLite es la primera fuente de lectura y escritura.
+2. No se consulta Supabase directamente desde las pantallas.
+3. Las operaciones críticas deben utilizar transacciones.
+4. Las migraciones deben ser incrementales.
+5. Los datos históricos no deben modificarse al cambiar los datos actuales del catálogo.
+
+## Sincronización
+
+1. Toda operación sincronizable tendrá un UUID.
+2. Toda operación tendrá una clave de idempotencia.
+3. Cada dispositivo tendrá un identificador estable.
+4. La sincronización será bidireccional.
+5. Los conflictos tendrán reglas por entidad.
+6. Las operaciones comerciales confirmadas conservarán su trazabilidad.
+
+## Código
+
+1. JavaScript exclusivamente.
+2. No utilizar TypeScript.
+3. Utilizar nombres descriptivos.
+4. Mantener componentes pequeños y reutilizables.
+5. Evitar archivos con demasiadas responsabilidades.
+6. No duplicar funciones existentes.
+7. No crear abstracciones innecesarias.
+8. Mantener una única responsabilidad por módulo.
+
+## Convenciones de nombres
+
+| Elemento | Convención | Ejemplo |
+|---|---|---|
+| Componentes | PascalCase | ProductCard.jsx |
+| Hooks | camelCase con use | useProducts.js |
+| Services | camelCase | products.service.js |
+| Repositories | camelCase | products.repository.js |
+| Utils | camelCase | currency.utils.js |
+| Validations | camelCase | product.validation.js |
+| Constantes | UPPER_SNAKE_CASE | SALE_STATUS |
+| Carpetas | kebab-case | sale-history |
+
+---
+
+# 21. Flujo recomendado para desarrollar una funcionalidad
+
+Toda funcionalidad nueva debe seguir este orden:
+
+1. Definir qué hace y cuáles son sus reglas comerciales.
+2. Identificar las tablas necesarias.
+3. Crear o actualizar las migraciones.
+4. Implementar los repositorios locales.
+5. Implementar los servicios.
+6. Incorporar las operaciones a la sincronización cuando corresponda.
+7. Crear los hooks.
+8. Desarrollar los componentes.
+9. Conectar las pantallas.
+10. Probar funcionamiento offline y online.
+11. Actualizar la documentación.
+
+---
+
+# 22. Principios fundamentales
+
+Ándale Mype debe mantener siempre estos principios:
+
+- Local First.
+- Offline First.
+- Modularidad pragmática.
+- Separación de responsabilidades.
+- Persistencia transaccional.
+- Sincronización idempotente.
+- Trazabilidad comercial.
+- Seguridad por negocio y usuario.
+- Diseño centralizado mediante tokens.
+- JavaScript sin TypeScript.
+
+**Objetivo final:** que cada funcionalidad pueda desarrollarse, modificarse y mantenerse sin afectar innecesariamente al resto de la aplicación.
