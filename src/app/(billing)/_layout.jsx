@@ -1,16 +1,29 @@
 import { useEffect } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
+
 import { useBilling } from "../../features/billing/hooks/useBilling";
 
 export default function BillingLayout() {
 
     const router = useRouter();
     const segments = useSegments();
-    const { requiresPayment, isPaymentPending } = useBilling();
+
+    const {
+        requiresPayment,
+        isPaymentPending,
+        hasActiveLicense,
+        isChecking
+    } = useBilling();
 
     const currentScreen = segments[segments.length - 1];
 
     useEffect(() => {
+
+        // No navegar mientras se verifica la licencia.
+        if (isChecking) return;
+
+        // RootNavigator se encargará de habilitar el home.
+        if (hasActiveLicense) return;
 
         if (
             isPaymentPending &&
@@ -28,6 +41,8 @@ export default function BillingLayout() {
         }
 
     }, [
+        isChecking,
+        hasActiveLicense,
         isPaymentPending,
         requiresPayment,
         currentScreen,
@@ -38,7 +53,7 @@ export default function BillingLayout() {
         <Stack
             screenOptions={{
                 headerShown: false,
-                gestureEnabled: !isPaymentPending
+                gestureEnabled: !isPaymentPending && !isChecking,
             }}
         >
             <Stack.Screen name="plans" />

@@ -4,8 +4,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { ToastProvider } from "../components/ui/Toast";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AppProviders from "../providers/AppProviders";
-import RootNavigator from "./RootNavigator";
 import { StatusBar } from "react-native";
+import RootNavigator from "../navigation/RootNavigator";
 
 SplashScreen.preventAutoHideAsync();
 

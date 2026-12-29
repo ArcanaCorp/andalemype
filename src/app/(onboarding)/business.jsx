@@ -103,12 +103,15 @@ export default function BusinessScreen() {
     const {
         status,
         organizations,
+        businesses,
         isChecking,
         isCompleting,
         isReady,
+        requiresBusinessSelection,
         error,
         refreshOnboarding,
-        submitOnboarding
+        submitOnboarding,
+        selectBusiness,
     } = useOnboarding();
 
     const [form, setForm] = useState(INITIAL_FORM);
@@ -267,23 +270,26 @@ export default function BusinessScreen() {
     const handleSubmit = async () => {
         if (!canSubmit) return;
 
-        const result = await submitOnboarding({
-            taxId: form.taxId,
-            legalName: form.legalName,
-            businessName: form.businessName,
-            businessType: form.businessType,
-            organizationId: organizations.length === 1 ? organizations[0].id : organizationId
-        });
+        try {
 
-        if (result.cancelled) return;
+            const result = await submitOnboarding({
+                taxId: form.taxId,
+                legalName: form.legalName,
+                businessName: form.businessName,
+                businessType: form.businessType,
+                organizationId: organizations.length === 1 ? organizations[0].id : organizationId
+            });
 
-        if (!result.success) {
-            toast.warning(result.error || "No se pudo registrar tu negocio.");
+            if (result.cancelled) return;
+
+            if (!result.success) {
+                toast.warning(result.error || "No se pudo registrar tu negocio.");
+            }
+
+        } catch (error) {
+            toast.warning(error.message || "Ocurrió un error al registrar tu negocio.");
         }
-
-        console.log(result);
-
-        // El RootLayout se encargará de verificar billing.
+        
     };
 
     if (isChecking || isReady) {
@@ -293,6 +299,52 @@ export default function BusinessScreen() {
                     <ActivityIndicator color={tokens.colors.primary}/>
                     <Text style={styles.description}>{isReady ? "Preparando tu negocio..." : "Verificando tu negocio..."}</Text>
                 </View>
+            </SafeAreaView>
+        );
+    }
+
+    if (requiresBusinessSelection) {
+        return (
+            <SafeAreaView style={styles.screen}>
+
+                <ScrollView
+                    contentContainerStyle={styles.content}
+                    showsVerticalScrollIndicator={false}
+                >
+
+                    <View style={styles.header}>
+
+                        <Text style={styles.title}>
+                            Selecciona tu negocio
+                        </Text>
+
+                        <Text style={styles.description}>
+                            Elige el negocio que deseas administrar.
+                        </Text>
+
+                    </View>
+
+                    {businesses.map((business) => (
+                        <Button
+                            key={business.business_id}
+                            variant="outline"
+                            fullWidth
+                            icon={Store}
+                            onPress={() =>
+                                selectBusiness(business.business_id)
+                            }
+                        >
+                            {
+                                business.business_name ||
+                                business.name ||
+                                business.legal_name ||
+                                business.business_id
+                            }
+                        </Button>
+                    ))}
+
+                </ScrollView>
+
             </SafeAreaView>
         );
     }

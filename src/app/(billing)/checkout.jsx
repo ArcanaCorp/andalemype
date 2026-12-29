@@ -159,18 +159,12 @@ export default function CheckoutScreen() {
 
             if (billingResult.cancelled) return;
 
-            if (
-                billingResult.success &&
-                billingResult.data.status === "active"
-            ) {
+            if (billingResult.success && billingResult.data.status === "active") {
                 // RootNavigator habilitará /(tabs).
                 return;
             }
 
-            if (
-                billingResult.success &&
-                billingResult.data.status === "payment_pending"
-            ) {
+            if (billingResult.success && billingResult.data.status === "payment_pending") {
                 // El layout de billing abrirá payment-status.
                 return;
             }
@@ -180,11 +174,7 @@ export default function CheckoutScreen() {
                 // Conservamos el mismo intento para no
                 // generar otro cobro ante una respuesta incierta.
                 setRetryPending(Boolean(attemptRef.current));
-
-                toast.warning(
-                    result.error ||
-                    "No se pudo confirmar el resultado del pago."
-                );
+                toast.warning(result.error || "No se pudo confirmar el resultado del pago.");
 
                 return;
             }
