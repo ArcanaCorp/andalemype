@@ -38,11 +38,13 @@ export default function Home() {
                     label: "Productos",
                     value: inventory.products,
                     icon: Package,
+                    tone: "info",
                 },
                 {
                     label: "Stock bajo",
                     value: inventory.lowStock,
                     icon: TriangleAlert,
+                    tone: "warning",
                 },
             ],
             [
@@ -50,11 +52,13 @@ export default function Home() {
                     label: "Agotados",
                     value: inventory.outOfStock,
                     icon: PackageX,
+                    tone: "danger",
                 },
                 {
                     label: "Valor al costo",
                     value: inventory.totalValue,
                     icon: Wallet,
+                    tone: "success",
                 },
             ],
         ]
@@ -64,6 +68,7 @@ export default function Home() {
         {
             label: "Nueva venta",
             icon: ShoppingCart,
+            primary: true,
             route: "/(stack)/sales/new",
         },
         {
@@ -142,7 +147,7 @@ export default function Home() {
 
                         <TriangleAlert
                             size={tokens.iconSize.lg}
-                            color={tokens.colors.primary}
+                            color={tokens.colors.warningHover}
                         />
 
                         <View style={styles.alertContent}>
@@ -213,21 +218,23 @@ export default function Home() {
                                         accessibilityLabel={item.label}
                                         style={({ pressed }) => [
                                             styles.shortcutCard,
+                                            item.primary && styles.primaryShortcut,
                                             pressed && styles.pressed,
                                         ]}
                                         onPress={() => router.push(item.route)}
                                     >
 
-                                        <View style={styles.shortcutIcon}>
+                                        <View style={[styles.shortcutIcon, item.primary && styles.primaryIcon]}>
                                             <Icon
                                                 size={tokens.iconSize.xl}
-                                                color={tokens.colors.primary}
+                                                color={item.primary ? tokens.colors.onPrimary : tokens.colors.icon}
                                             />
                                         </View>
 
                                         <Text
                                             size="xs"
-                                            weight="medium"
+                                            weight="semibold"
+                                            color={item.primary ? "onPrimary" : "text"}
                                             style={styles.centerText}
                                         >
                                             {item.label}
@@ -274,6 +281,7 @@ export default function Home() {
                                         label={item.label}
                                         value={item.value}
                                         icon={item.icon}
+                                        tone={item.tone}
                                     />
 
                                 ))}
@@ -331,13 +339,13 @@ export default function Home() {
                                 <Pressable
                                     key={alert.id}
                                     accessibilityRole="button"
-                                    style={styles.alertCard}
+                                    style={({ pressed }) => [styles.alertCard, pressed && styles.pressed]}
                                     onPress={() => router.push("/(stack)/notifications")}
                                 >
 
                                     <TriangleAlert
                                         size={tokens.iconSize.lg}
-                                        color={tokens.colors.primary}
+                                        color={alert.kind === "out_of_stock" ? tokens.colors.danger : tokens.colors.warningHover}
                                     />
 
                                     <View style={styles.alertContent}>
@@ -402,7 +410,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         padding: tokens.spacing[4],
         gap: tokens.spacing[3],
-        backgroundColor: tokens.colors.white,
+        backgroundColor: tokens.colors.surface,
     },
 
     greeting: {
@@ -411,7 +419,7 @@ const styles = StyleSheet.create({
     },
 
     secondary: {
-        color: tokens.colors.gray,
+        color: tokens.colors.textSecondary,
     },
 
     center: {
@@ -459,6 +467,15 @@ const styles = StyleSheet.create({
         borderColor: tokens.colors.border,
     },
 
+    primaryShortcut: {
+        backgroundColor: tokens.colors.primary,
+        borderColor: tokens.colors.primary,
+    },
+
+    primaryIcon: {
+        backgroundColor: "rgba(255,255,255,0.16)",
+    },
+
     shortcutIcon: {
         padding: tokens.spacing[3],
         borderRadius: tokens.radius.md,
@@ -477,7 +494,7 @@ const styles = StyleSheet.create({
         borderRadius: tokens.radius.lg,
         borderWidth: tokens.borderWidth.thin,
         borderColor: tokens.colors.border,
-        backgroundColor: tokens.colors.white,
+        backgroundColor: tokens.colors.surface,
     },
 
     alertContent: {

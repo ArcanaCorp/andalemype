@@ -7,14 +7,15 @@ export default function SummaryCard({
     label,
     value,
     icon: Icon,
+    tone = "info",
 }) {
     return (
         <View style={styles.card}>
             {Icon && (
-                <View style={styles.iconContainer}>
+                <View style={[styles.iconContainer, { backgroundColor: tokens.colors[tone + "Soft"] }]}>
                     <Icon
                         size={tokens.iconSize.lg}
-                        color={tokens.colors.primary}
+                        color={tokens.colors[tone + "Hover"]}
                     />
                 </View>
             )}
@@ -24,7 +25,7 @@ export default function SummaryCard({
                     {label}
                 </Text>
 
-                <Text size="2xl" weight="bold">
+                <Text size="2xl" weight="bold" numberOfLines={1} adjustsFontSizeToFit>
                     {value}
                 </Text>
             </View>
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
     card: {
         flex: 1,
         minWidth: 0,
-        backgroundColor: tokens.colors.white,
+        backgroundColor: tokens.colors.surface,
         borderRadius: tokens.radius.lg,
         borderWidth: tokens.borderWidth.thin,
         borderColor: tokens.colors.border,
@@ -48,7 +49,6 @@ const styles = StyleSheet.create({
         width: tokens.size.avatarMd,
         height: tokens.size.avatarMd,
         borderRadius: tokens.radius.md,
-        backgroundColor: tokens.colors.primarySoft,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -58,6 +58,6 @@ const styles = StyleSheet.create({
     },
 
     label: {
-        color: tokens.colors.gray,
+        color: tokens.colors.textSecondary,
     },
 });

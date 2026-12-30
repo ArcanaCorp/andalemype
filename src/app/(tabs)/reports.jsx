@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from "react";
+import MovementIcon from "../../components/shared/MovementIcon";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { Download, ArrowDownLeft, ArrowUpRight, TriangleAlert, PackageX } from "lucide-react-native";
+import { Download, TriangleAlert, PackageX } from "lucide-react-native";
 
 import Text from "../../components/ui/Text";
 import Button from "../../components/ui/Button";
@@ -52,7 +53,7 @@ export default function Reports() {
     const [exporting, setExporting] = useState(false);
     const exportLock = useRef(false);
     const refreshRef = useRef(refresh);
-    refreshRef.current = refresh;
+    useEffect(() => { refreshRef.current = refresh; }, [refresh]);
     const focusedOnce = useRef(false);
     useFocusEffect(useCallback(() => {
         if (focusedOnce.current) refreshRef.current();
@@ -107,12 +108,10 @@ export default function Reports() {
 
                 <ReportSection {...props("movements")} title="Movimientos semanales" subtitle={range} empty="No hay movimientos en este período.">
                     {sections.movements.rows.map((r) => {
-                        const positive = Number(r.quantity_delta) > 0;
-                        const Icon = positive ? ArrowDownLeft : ArrowUpRight;
                         return (
                             <View style={styles.listRow} key={r.id}>
                                 <View style={styles.row}>
-                                    <View style={styles.icon}><Icon size={tokens.iconSize.lg} color={tokens.colors.primary} /></View>
+                                    <MovementIcon delta={r.quantity_delta} compact />
                                     <View style={styles.flex}>
                                         <Text weight="semibold">{r.product_name}</Text>
                                         <Text size="xs" color="textSecondary">{movementTypes[r.movement_type] || r.movement_type} · {r.product_sku || "Sin SKU"}</Text>
@@ -158,7 +157,7 @@ export default function Reports() {
                     <Text size="xl" weight="bold">Alertas de stock</Text>
                     <View style={styles.gridRow}>
                         <View style={[styles.metric, styles.flexMetric]}>
-                            <TriangleAlert size={tokens.iconSize.lg} color={tokens.colors.primary} />
+                            <TriangleAlert size={tokens.iconSize.lg} color={tokens.colors.warningHover} />
                             <Text size="2xl" weight="bold">{overview.alerts.low_stock}</Text>
                             <Text size="sm" color="textSecondary">Stock bajo</Text>
                         </View>
@@ -214,7 +213,6 @@ const styles = StyleSheet.create({
     between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: tokens.spacing[2] },
     flex: { flex: 1, gap: tokens.spacing[1] },
     alignEnd: { alignItems: "flex-end", gap: tokens.spacing[1] },
-    icon: { padding: tokens.spacing[2], borderRadius: tokens.radius.md, backgroundColor: tokens.colors.surfaceSecondary },
     rank: { padding: tokens.spacing[2], borderRadius: tokens.radius.md, backgroundColor: tokens.colors.surfaceSecondary, alignItems: "center" },
     barTrack: { height: tokens.spacing[2], borderRadius: tokens.radius.full, backgroundColor: tokens.colors.surfaceSecondary, overflow: "hidden" },
     barFill: { height: "100%", borderRadius: tokens.radius.full, backgroundColor: tokens.colors.primary },

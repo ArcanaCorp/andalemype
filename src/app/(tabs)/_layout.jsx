@@ -22,13 +22,14 @@ export default function TabsLayout() {
             <Tabs
                 screenOptions={{
                     headerShown: false,
+                    sceneStyle: { backgroundColor: tokens.colors.background },
 
                     tabBarShowLabel: true,
                     tabBarHideOnKeyboard: true,
                     tabBarLabelPosition: "below-icon",
 
                     tabBarActiveTintColor: tokens.colors.primary,
-                    tabBarInactiveTintColor: tokens.colors.gray,
+                    tabBarInactiveTintColor: tokens.colors.textSecondary,
 
                     tabBarStyle: [
                         styles.tabBar,
@@ -68,7 +69,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
     tabBar: {
-        backgroundColor: tokens.colors.white,
+        backgroundColor: tokens.colors.surface,
         borderTopColor: tokens.colors.border,
         borderTopWidth: tokens.borderWidth.thin,
         paddingTop: tokens.spacing[2],

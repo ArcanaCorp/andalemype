@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { supportsPush } from "../../../features/notifications/services/notification-runtime";
-import { registerPush, testPush, unregisterPush } from "../../../features/notifications/services/push";
+import { registerPush, unregisterPush } from "../../../features/notifications/services/push";
 import {
     ActivityIndicator,
     Linking,
@@ -75,7 +75,7 @@ function SettingItem({
                     false: tokens.colors.border,
                     true: tokens.colors.primary,
                 }}
-                thumbColor={tokens.colors.white}
+                thumbColor={tokens.colors.surface}
                 ios_backgroundColor={tokens.colors.border}
             />
         </View>
@@ -123,19 +123,6 @@ function NotificationSettings({ businessId }) {
             if (!result.success) throw new Error(result.error);
             if (!value) await unregisterPush(businessId);
             toast.success(value ? "Avisos push activados." : "Avisos push desactivados.");
-        } catch (error) {
-            toast.warning(error.message);
-        } finally {
-            setPushBusy(false);
-        }
-    };
-
-    const handlePushTest = async () => {
-        if (deviceBusy) return;
-        setPushBusy(true);
-        try {
-            await testPush(businessId);
-            toast.success("Prueba en cola. Puede tardar hasta un minuto.");
         } catch (error) {
             toast.warning(error.message);
         } finally {
@@ -256,7 +243,7 @@ function NotificationSettings({ businessId }) {
                             <View style={styles.featureIcon}>
                                 <BellRing
                                     size={tokens.iconSize.xl}
-                                    color={tokens.colors.primary}
+                                    color={tokens.colors.info}
                                 />
                             </View>
 
@@ -280,7 +267,7 @@ function NotificationSettings({ businessId }) {
                             {permission?.granted && (
                                 <CircleCheck
                                     size={tokens.iconSize.lg}
-                                    color={tokens.colors.primary}
+                                    color={tokens.colors.successHover}
                                 />
                             )}
                         </View>
@@ -485,7 +472,7 @@ function NotificationSettings({ businessId }) {
                             <View style={styles.featureIcon}>
                                 <BellRing
                                     size={tokens.iconSize.xl}
-                                    color={tokens.colors.primary}
+                                    color={tokens.colors.info}
                                 />
                             </View>
 
@@ -506,6 +493,7 @@ function NotificationSettings({ businessId }) {
 
                         <Button
                             fullWidth
+                            variant="secondary"
                             icon={Send}
                             disabled={deviceBusy}
                             onPress={handleTestNotification}
@@ -523,10 +511,6 @@ function NotificationSettings({ businessId }) {
                             Esta prueba no requiere conexión
                             a internet.
                         </Text>
-                        <Button fullWidth icon={Send} disabled={!supportsPush || deviceBusy || !preferences?.push_enabled}
-                            onPress={handlePushTest}>
-                            {pushBusy ? "Conectando..." : "Probar push desde Supabase"}
-                        </Button>
                     </View>
 
                     {permission &&
@@ -598,7 +582,7 @@ const styles = StyleSheet.create({
     header: {
         padding: tokens.spacing[4],
         gap: tokens.spacing[1],
-        backgroundColor: tokens.colors.white,
+        backgroundColor: tokens.colors.surface,
     },
 
     section: {
@@ -619,7 +603,7 @@ const styles = StyleSheet.create({
         borderRadius: tokens.radius.lg,
         borderWidth: tokens.borderWidth.thin,
         borderColor: tokens.colors.border,
-        backgroundColor: tokens.colors.white,
+        backgroundColor: tokens.colors.surface,
     },
 
     settingsCard: {
@@ -627,7 +611,7 @@ const styles = StyleSheet.create({
         borderRadius: tokens.radius.lg,
         borderWidth: tokens.borderWidth.thin,
         borderColor: tokens.colors.border,
-        backgroundColor: tokens.colors.white,
+        backgroundColor: tokens.colors.surface,
     },
 
     settingItem: {
@@ -653,6 +637,7 @@ const styles = StyleSheet.create({
     },
 
     featureIcon: {
+        backgroundColor: tokens.colors.infoSoft,
         width: tokens.size.touch,
         height: tokens.size.touch,
         borderRadius: tokens.radius.lg,

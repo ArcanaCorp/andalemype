@@ -13,16 +13,16 @@ export default function SalesSummary({ total, count, average, onViewAll }) {
                 <Button variant="link" icon={ChevronRight} iconPosition="right" onPress={onViewAll}>Ver ventas</Button>
             </View>
 
-            <Text size="5xl" weight="bold">{total}</Text>
+            <Text size="5xl" weight="bold" numberOfLines={1} adjustsFontSizeToFit>{total}</Text>
 
             <View style={styles.details}>
                 <View style={styles.item}>
-                    <Text size="sm">Ventas realizadas</Text>
+                    <Text size="sm" color="textSecondary">Ventas realizadas</Text>
                     <Text size="lg" weight="semibold">{count}</Text>
                 </View>
 
                 <View style={styles.item}>
-                    <Text size="sm">Promedio por venta</Text>
+                    <Text size="sm" color="textSecondary">Promedio por venta</Text>
                     <Text size="lg" weight="semibold">{average}</Text>
                 </View>
             </View>
@@ -32,7 +32,7 @@ export default function SalesSummary({ total, count, average, onViewAll }) {
 
 const styles = StyleSheet.create({
     card: {
-        backgroundColor: tokens.colors.white,
+        backgroundColor: tokens.colors.surfaceSecondary,
         borderRadius: tokens.radius.xl,
         padding: tokens.spacing[4],
         gap: tokens.spacing[3],
@@ -47,6 +47,9 @@ const styles = StyleSheet.create({
     },
 
     details: {
+        borderTopWidth: tokens.borderWidth.hairline,
+        borderTopColor: tokens.colors.borderStrong,
+        paddingTop: tokens.spacing[3],
         flexDirection: "row",
         gap: tokens.spacing[4],
     },

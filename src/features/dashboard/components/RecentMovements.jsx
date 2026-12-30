@@ -1,8 +1,7 @@
+import MovementIcon from "../../../components/shared/MovementIcon";
 import { StyleSheet, View } from "react-native";
 
 import {
-    ArrowDownLeft,
-    ArrowUpRight,
     ArrowLeftRight,
 } from "lucide-react-native";
 
@@ -98,12 +97,6 @@ export default function RecentMovements({
 
                     movements.slice(0, 5).map((movement, index) => {
 
-                        const incoming =
-                            Number(movement.quantity_delta) > 0;
-
-                        const Icon = incoming
-                            ? ArrowDownLeft
-                            : ArrowUpRight;
 
                         const type =
                             movementTypes[movement.movement_type] ||
@@ -118,14 +111,7 @@ export default function RecentMovements({
                                 ]}
                             >
 
-                                <View style={styles.icon}>
-
-                                    <Icon
-                                        size={tokens.iconSize.lg}
-                                        color={tokens.colors.primary}
-                                    />
-
-                                </View>
+                                <MovementIcon delta={movement.quantity_delta} />
 
                                 <View style={styles.info}>
 
@@ -216,11 +202,6 @@ const styles = StyleSheet.create({
         borderTopColor: tokens.colors.border,
     },
 
-    icon: {
-        padding: tokens.spacing[3],
-        borderRadius: tokens.radius.md,
-        backgroundColor: tokens.colors.surfaceSecondary,
-    },
 
     info: {
         flex: 1,

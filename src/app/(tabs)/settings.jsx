@@ -130,7 +130,7 @@ export default function Settings() {
                 <Text size="md" weight="semibold" color="textSecondary">Cuenta e Inicio de sesión</Text>
                 <View style={[styles.menuCard, { padding: 10, flexDirection: 'column', gap: 10 }]}>
                     <Button variant="ghost" fullWidth icon={Trash2} onPress={() => setConfirmation("")} disabled={isAuthenticating || deleting} style={styles.menuDivider}>Eliminar cuenta</Button>
-                    <Button variant="soft" fullWidth icon={LogOut} iconPosition="left" onPress={handleSignOut} disabled={isAuthenticating || deleting}>
+                    <Button variant="secondary" fullWidth icon={LogOut} iconPosition="left" onPress={handleSignOut} disabled={isAuthenticating || deleting}>
                         {isAuthenticating ? "Cerrando sesión..." : "Cerrar sesión"}
                     </Button>
                 </View>

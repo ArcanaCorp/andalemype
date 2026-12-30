@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from "react";
+import MovementIcon from "../../components/shared/MovementIcon";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Plus, Search } from "lucide-react-native";
+import { ArrowLeftRight, Plus, Search } from "lucide-react-native";
 
 import Text from "../../components/ui/Text";
 import Button from "../../components/ui/Button";
@@ -34,7 +35,7 @@ export default function Movements() {
     const [selected, setSelected] = useState(null);
     const { movements, isLoading, isRefreshing, isLoadingMore, error, refresh, loadMore } = useMovements({ search, filter });
     const refreshRef = useRef(refresh);
-    refreshRef.current = refresh;
+    useEffect(() => { refreshRef.current = refresh; }, [refresh]);
     const focusedOnce = useRef(false);
 
     useFocusEffect(useCallback(() => {
@@ -44,11 +45,9 @@ export default function Movements() {
     }, []));
 
     const renderItem = ({ item }) => {
-        const incoming = Number(item.quantity_delta) > 0;
-        const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
         return (
             <Pressable style={styles.card} onPress={() => setSelected(item)} accessibilityRole="button">
-                <View style={styles.icon}><Icon size={tokens.iconSize.lg} color={tokens.colors.primary} /></View>
+                <MovementIcon delta={item.quantity_delta} />
                 <View style={styles.info}>
                     <Text weight="semibold">{item.product_name}</Text>
                     <Text size="xs" color="textSecondary">{movementTypes[item.movement_type] || item.movement_type} · {item.product_sku || "Sin SKU"}</Text>
@@ -118,7 +117,6 @@ const styles = StyleSheet.create({
     container: { paddingBottom: tokens.spacing[8] + tokens.size.touch, gap: tokens.spacing[3] },
     header: { gap: tokens.spacing[4], padding: tokens.spacing[4], backgroundColor: tokens.colors.white },
     card: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[3], padding: tokens.spacing[4], marginHorizontal: tokens.spacing[4], borderRadius: tokens.radius.lg, borderColor: tokens.colors.border, borderWidth: tokens.borderWidth.hairline, backgroundColor: tokens.colors.surface },
-    icon: { padding: tokens.spacing[3], borderRadius: tokens.radius.md, backgroundColor: tokens.colors.surfaceSecondary },
     info: { flex: 1, gap: tokens.spacing[1] },
     amount: { alignItems: "flex-end", gap: tokens.spacing[1] },
     empty: { alignItems: "center", gap: tokens.spacing[3], padding: tokens.spacing[6] },

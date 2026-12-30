@@ -70,9 +70,9 @@ export const tokens = {
         // BRAND / PRIMARY
         // =====================================
 
-        primary: amaranth[600],
-        primaryHover: amaranth[700],
-        primaryActive: amaranth[800],
+        primary: amaranth[700],
+        primaryHover: amaranth[800],
+        primaryActive: amaranth[900],
         primaryDisabled: amaranth[300],
 
         primarySoft: amaranth[50],
@@ -86,7 +86,7 @@ export const tokens = {
         // BACKGROUNDS
         // =====================================
 
-        background: woodsmoke[50],
+        background: '#F5F6F8',
         backgroundSecondary: woodsmoke[100],
         backgroundTertiary: woodsmoke[200],
 
@@ -95,7 +95,7 @@ export const tokens = {
         // =====================================
 
         surface: '#ffffff',
-        surfaceSecondary: woodsmoke[50],
+        surfaceSecondary: '#F0F3F7',
         surfaceTertiary: woodsmoke[100],
 
         surfaceHover: woodsmoke[100],
