@@ -1,5 +1,6 @@
+import { pendingPhotoUri } from "./pending-photo";
+import { invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
-import { supabase } from "../../../database/supabase/client";
 
 const errorMessages = {
     stock_not_zero: "Debes ajustar el stock a cero antes de eliminar.",
@@ -27,7 +28,7 @@ export const productRequest = async (
         throw new Error("No se encontró el negocio.");
     }
 
-    const { data, error } = await supabase.functions.invoke("mype-api", {
+    const { data, error } = await invokeCloud("mype-api", {
         body: {
             business_id: businessId,
             action,
@@ -142,6 +143,9 @@ export const getProductImageUrl = async (businessId, image) => {
     ) {
         return null;
     }
+
+    const local = pendingPhotoUri(businessId, image.id);
+    if (local) return local;
 
     const result = await productRequest(
         businessId,

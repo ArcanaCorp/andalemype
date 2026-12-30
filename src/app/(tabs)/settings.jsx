@@ -1,19 +1,50 @@
-import { View, StyleSheet, ScrollView, Pressable, Linking } from "react-native";
+import { useState } from "react";
+import { Alert, View, StyleSheet, ScrollView, Pressable, Linking, TextInput } from "react-native";
 import { useRouter } from "expo-router";
-import { ChevronRight, LogOut } from "lucide-react-native";
+import { ChevronRight, LogOut, Trash2 } from "lucide-react-native";
+import { deleteAccount } from "../../features/auth/services/delete-account";
 
 import Text from "../../components/ui/Text";
 import Button from "../../components/ui/Button";
+import BottomSheet from "../../components/ui/BottomSheet";
 import { useToast } from "../../components/ui/Toast";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { tokens } from "../../theme/tokens";
 import { menu } from "../../features/settings/helpers/setting.helper";
+import SyncStatus from "../../components/shared/SyncStatus";
 
 export default function Settings() {
     const router = useRouter();
     const toast = useToast();
 
-    const { signOut, isAuthenticating } = useAuth();
+    const { user, signOut, isAuthenticating } = useAuth();
+    const [confirmation, setConfirmation] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deletionError, setDeletionError] = useState("");
+    const closeDeletion = () => {
+        if (deleting) return;
+        setConfirmation(null);
+        setDeletionError("");
+    };
+
+    const confirmDeletion = () => {
+        if (confirmation !== "ELIMINAR" || deleting) return;
+        Alert.alert("¿Eliminar tu cuenta definitivamente?", "Perderás el acceso a tus negocios. Esta acción es irreversible.", [
+            { text: "Cancelar", style: "cancel" },
+            { text: "Eliminar cuenta", style: "destructive", onPress: async () => {
+                setDeleting(true);
+                setDeletionError("");
+                try {
+                    await deleteAccount(user?.id);
+                    setConfirmation(null);
+                } catch (error) {
+                    setDeletionError(error.message);
+                } finally {
+                    setDeleting(false);
+                }
+            }}
+        ]);
+    };
 
     const handleSignOut = async () => {
         if (isAuthenticating) return;
@@ -56,6 +87,7 @@ export default function Settings() {
                 <Text size="3xl" weight="bold">Configuración</Text>
             </View>
 
+            <SyncStatus />
             {/* SECCIONES DEL MENÚ */}
             {menu.map((section) => (
                 <View key={section.title} style={styles.section}>
@@ -95,12 +127,33 @@ export default function Settings() {
 
             {/* CUENTA */}
             <View style={styles.section}>
-                <Text size="md" weight="semibold" color="textSecondary">Inicio de sesión</Text>
-                <Button variant="dangerSoft" fullWidth icon={LogOut} iconPosition="left" onPress={handleSignOut} disabled={isAuthenticating}>
-                    {isAuthenticating ? "Cerrando sesión..." : "Cerrar sesión"}
-                </Button>
+                <Text size="md" weight="semibold" color="textSecondary">Cuenta e Inicio de sesión</Text>
+                <View style={[styles.menuCard, { padding: 10, flexDirection: 'column', gap: 10 }]}>
+                    <Button variant="ghost" fullWidth icon={Trash2} onPress={() => setConfirmation("")} disabled={isAuthenticating || deleting} style={styles.menuDivider}>Eliminar cuenta</Button>
+                    <Button variant="soft" fullWidth icon={LogOut} iconPosition="left" onPress={handleSignOut} disabled={isAuthenticating || deleting}>
+                        {isAuthenticating ? "Cerrando sesión..." : "Cerrar sesión"}
+                    </Button>
+                </View>
             </View>
 
+            <BottomSheet visible={confirmation !== null} onClose={closeDeletion}
+                title="Eliminar cuenta" description={user?.email}
+                dismissible={!deleting} showClose={!deleting}>
+                <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={styles.deletionForm}>
+                    <Text weight="semibold">Esta acción es irreversible.</Text>
+                    <Text>Perderás el acceso a tus negocios. Los registros comerciales se conservarán.</Text>
+                    <Text>Sincroniza todos tus dispositivos antes de continuar.</Text>
+                    <Text weight="semibold">Escribe ELIMINAR para confirmar.</Text>
+                    <TextInput accessibilityLabel="Confirmación de eliminación" value={confirmation ?? ""}
+                        onChangeText={setConfirmation} autoCapitalize="characters" autoCorrect={false}
+                        editable={!deleting} style={styles.confirmation} />
+                    {deletionError ? <Text accessibilityRole="alert">{deletionError}</Text> : null}
+                    <Button variant="dangerSoft" fullWidth disabled={deleting || confirmation !== "ELIMINAR"} onPress={confirmDeletion}>
+                        {deleting ? "Eliminando..." : "Confirmar eliminación"}
+                    </Button>
+                    <Button variant="link" fullWidth disabled={deleting} onPress={closeDeletion}>Cancelar</Button>
+                </ScrollView>
+            </BottomSheet>
         </ScrollView>
     );
 }
@@ -165,5 +218,17 @@ const styles = StyleSheet.create({
     menuContent: {
         flex: 1,
         gap: tokens.spacing[1],
+    },
+    deletionForm: {
+        gap: tokens.spacing[3],
+        padding: tokens.spacing[4],
+    },
+    confirmation: {
+        borderColor: tokens.colors.border,
+        borderWidth: 1,
+        borderRadius: tokens.radius.lg,
+        padding: tokens.spacing[4],
+        color: tokens.colors.text,
+        backgroundColor: tokens.colors.white
     },
 });

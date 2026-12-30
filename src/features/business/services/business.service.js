@@ -1,4 +1,4 @@
-import { supabase } from "../../../database/supabase/client";
+import { invokeCloud } from "../../../sync/client";
 
 const FUNCTION_NAME = "mype-api";
 
@@ -20,7 +20,7 @@ const invoke = async (businessId, action, payload = {}) => {
     }
 
     try {
-        const { data, error } = await supabase.functions.invoke(
+        const { data, error } = await invokeCloud(
             FUNCTION_NAME,
             {
                 body: {

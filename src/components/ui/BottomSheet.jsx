@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Modal, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
@@ -11,61 +11,36 @@ export default function BottomSheet({ visible = false, onClose, title, descripti
     const { height } = useWindowDimensions();
     const insets = useSafeAreaInsets();
 
-    const [mounted, setMounted] = useState(visible);
-
-    const translateY = useRef(
-        new Animated.Value(height)
-    ).current;
-
-    const backdropOpacity = useRef(
-        new Animated.Value(0)
-    ).current;
-
-    const handleShow = () => {
-        Animated.parallel([
-            Animated.timing(translateY, {
-                toValue: 0,
-                duration: tokens.animation.normal,
-                useNativeDriver: true,
-            }),
-
-            Animated.timing(backdropOpacity, {
-                toValue: 1,
-                duration: tokens.animation.normal,
-                useNativeDriver: true,
-            }),
-        ]).start();
-    };
+    const [shown, setShown] = useState(false);
+    const [translateY] = useState(() => new Animated.Value(height));
+    const [backdropOpacity] = useState(() => new Animated.Value(0));
 
     useEffect(() => {
-        if (visible) {
-            setMounted(true);
-            return;
-        }
+        if (!shown) return;
 
         const animation = Animated.parallel([
             Animated.timing(translateY, {
-                toValue: height,
+                toValue: visible ? 0 : height,
                 duration: tokens.animation.normal,
                 useNativeDriver: true,
             }),
 
             Animated.timing(backdropOpacity, {
-                toValue: 0,
+                toValue: visible ? 1 : 0,
                 duration: tokens.animation.normal,
                 useNativeDriver: true,
             }),
         ]);
 
         animation.start(({ finished }) => {
-            if (finished) {
-                setMounted(false);
+            if (finished && !visible) {
+                setShown(false);
             }
         });
 
         return () => animation.stop();
 
-    }, [visible, height, translateY, backdropOpacity]);
+    }, [visible, shown, height, translateY, backdropOpacity]);
 
     const handleDismiss = () => {
         if (dismissible) {
@@ -110,14 +85,14 @@ export default function BottomSheet({ visible = false, onClose, title, descripti
         },
     });
 
-    if (!mounted) return null;
+    if (!visible && !shown) return null;
 
     return (
-        <Modal visible={mounted} transparent animationType="none" presentationStyle="overFullScreen" statusBarTranslucent navigationBarTranslucent onShow={handleShow} onRequestClose={handleDismiss} >
+        <Modal visible transparent animationType="none" presentationStyle="overFullScreen" statusBarTranslucent navigationBarTranslucent onShow={() => setShown(true)} onRequestClose={handleDismiss}>
             <View style={styles.container}>
 
-                <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
-                    <Pressable style={styles.backdropPressable} onPress={handleDismiss} disabled={!dismissible} accessible={false} />
+                <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: backdropOpacity }]}>
+                    <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} disabled={!dismissible} accessible={false} />
                 </Animated.View>
 
                 <Animated.View accessibilityViewIsModal style={[styles.sheet, {maxHeight: height * maxHeight, paddingBottom: Math.max(insets.bottom, tokens.spacing[4]), transform: [{ translateY }]}, style]}>
@@ -192,12 +167,7 @@ const styles = StyleSheet.create({
     },
 
     backdrop: {
-        ...StyleSheet.absoluteFillObject,
         backgroundColor: tokens.colors.overlay,
-    },
-
-    backdropPressable: {
-        flex: 1,
     },
 
     sheet: {

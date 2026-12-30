@@ -1,5 +1,5 @@
+import { invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
-import { supabase } from "../../../database/supabase/client";
 
 const errorMessages = {
     insufficient_stock: "Stock insuficiente. Consulta nuevamente las existencias.",
@@ -43,7 +43,7 @@ const invoke = async (
         throw new Error("No se encontró el negocio.");
     }
 
-    const { data, error } = await supabase.functions.invoke(
+    const { data, error } = await invokeCloud(
         "mype-api",
         {
             body: {
@@ -248,6 +248,7 @@ export const prepareMovement = ({
     const payload = {
         id: Crypto.randomUUID(),
         mutation_id: Crypto.randomUUID(),
+        occurred_at: new Date().toISOString(),
         product_id: product.id,
         type,
         reason: note || null,

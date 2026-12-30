@@ -30,7 +30,6 @@ const POLLING_INTERVAL = 5000;
 const MAX_ATTEMPTS = 12;
 
 const TERMINAL_STATUSES = [
-    "succeeded",
     "failed",
     "canceled",
     "refunded",
@@ -43,13 +42,15 @@ export default function PaymentStatus() {
 
     const {
         payment,
+        confirmPayment,
         refreshBilling
     } = useBilling();
 
     const paymentId = payment?.payment_id ?? null;
+    const approved = payment?.status === "succeeded";
 
     const [isChecking, setIsChecking] = useState(false);
-    const [status, setStatus] = useState("pending");
+    const [status, setStatus] = useState(approved ? "succeeded" : "pending");
     const [error, setError] = useState(null);
     const [attempts, setAttempts] = useState(0);
     const [pollingCycle, setPollingCycle] = useState(0);
@@ -57,13 +58,12 @@ export default function PaymentStatus() {
 
     useEffect(() => {
 
-        if (!paymentId) return;
-
         let cancelled = false;
         let timeout = null;
         let count = 0;
 
         setAttempts(0);
+        setStatus(approved ? "succeeded" : "pending");
         setPollingFinished(false);
         setError(null);
 
@@ -84,7 +84,10 @@ export default function PaymentStatus() {
             setAttempts(count);
             setIsChecking(true);
 
-            const result = await getPaymentStatus(paymentId);
+            const checkingAccess = approved || !paymentId;
+            const result = checkingAccess
+                ? await refreshBilling()
+                : await getPaymentStatus(paymentId);
 
             if (cancelled) return;
 
@@ -97,6 +100,8 @@ export default function PaymentStatus() {
                     "No se pudo verificar el estado del pago."
                 );
 
+            } else if (checkingAccess) {
+                setError(null);
             } else {
 
                 setError(null);
@@ -104,6 +109,11 @@ export default function PaymentStatus() {
                 const paymentStatus = result.data.status;
 
                 setStatus(paymentStatus);
+
+                if (paymentStatus === "succeeded") {
+                    const access = await confirmPayment(paymentId);
+                    if (cancelled || !access.cancelled) return;
+                }
 
                 if (
                     TERMINAL_STATUSES.includes(paymentStatus)
@@ -162,16 +172,11 @@ export default function PaymentStatus() {
             }
         };
 
-    }, [paymentId, pollingCycle, refreshBilling]);
+    }, [paymentId, approved, pollingCycle, refreshBilling, confirmPayment]);
 
     const handleRetry = () => {
 
         if (isChecking) return;
-
-        if (!paymentId) {
-            refreshBilling();
-            return;
-        }
 
         setPollingCycle(previous => previous + 1);
     };

@@ -1,4 +1,6 @@
 import { Stack } from "expo-router";
+import { useLayoutEffect } from "react";
+import { startSync } from "../sync/client";
 
 import { useAuth } from "../features/auth/hooks/useAuth";
 import { useOnboarding } from "../features/onboarding/hooks/useOnboarding";
@@ -10,6 +12,7 @@ export default function RootNavigator() {
 
     const {
         isReady,
+        businessId,
         requiresOnboarding,
         requiresBusinessSelection
     } = useOnboarding();
@@ -45,6 +48,10 @@ export default function RootNavigator() {
         isAuthenticated &&
         isReady &&
         hasActiveLicense;
+
+    useLayoutEffect(() => {
+        if (canAccessApp) return startSync(businessId);
+    }, [canAccessApp, businessId, user?.id]);
 
     return (
         <Stack
@@ -86,7 +93,7 @@ export default function RootNavigator() {
 
             <Stack.Protected
                 guard={canAccessBilling}
-                redirectTo="index"
+                redirectTo={canAccessApp ? "(tabs)" : "index"}
             >
                 <Stack.Screen name="(billing)" />
             </Stack.Protected>

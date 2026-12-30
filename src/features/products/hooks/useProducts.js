@@ -1,3 +1,4 @@
+import { useSyncRefresh } from "../../../sync/useSyncRefresh";
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useBusiness } from "../../business/hooks/useBusiness";
@@ -106,6 +107,8 @@ export const useProducts = ({ search = "", filter = "all", categoryId = null } =
             };
         }, [refresh])
     );
+
+    useSyncRefresh(refresh);
 
     const loadMore = useCallback(async () => {
         if (

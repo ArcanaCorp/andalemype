@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../database/supabase/client";
+import { setSyncUser } from "../sync/client";
 import { authenticateWithEmail as authenticateWithEmailService, signInWithGoogle as signInWithGoogleService, signOut as signOutService } from "../features/auth/services/auth.service";
 
 export const AuthContext = createContext(null);
@@ -16,6 +17,7 @@ export default function AuthProvider({ children }) {
     // RESTAURAR Y ESCUCHAR LA SESIÓN
     useEffect(() => {
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+            setSyncUser(nextSession?.user?.id ?? null);
             setSession(nextSession ?? null);
             setIsLoading(false);
 

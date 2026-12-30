@@ -1,5 +1,7 @@
 import { Platform } from "react-native";
-import * as Notifications from "expo-notifications";
+import { Notifications } from "./notification-runtime";
+
+const { AndroidImportance, IosAuthorizationStatus } = Notifications;
 
 export const NOTIFICATION_CHANNELS = {
     GENERAL: "mype-general",
@@ -7,14 +9,32 @@ export const NOTIFICATION_CHANNELS = {
     SALES: "mype-sales",
 };
 
+const shown = new Set();
 Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-    }),
+    handleNotification: async notification => {
+        const event = notification.request.content.data?.event;
+        const visible = !event || !shown.has(event);
+        if (event) {
+            shown.add(event);
+            if (shown.size > 100) shown.delete(shown.values().next().value);
+        }
+        return {
+            shouldShowBanner: visible,
+            shouldShowList: visible,
+            shouldPlaySound: visible,
+            shouldSetBadge: false,
+        };
+    },
 });
+
+export async function showStockAlerts(businessId, alerts) {
+    if (!(await getNotificationPermission()).granted) return;
+    for (const item of alerts.slice(-3)) {
+        if (!["low_stock","out_of_stock"].includes(item.kind)) continue;
+        await sendLocalNotification({ title:item.title, body:item.description,
+            data:{ businessId, event:"stock:" + item.id }, channelId:NOTIFICATION_CHANNELS.INVENTORY });
+    }
+}
 
 export async function configureNotificationChannels() {
     if (Platform.OS !== "android") return;
@@ -43,7 +63,7 @@ export async function configureNotificationChannels() {
             {
                 name: channel.name,
                 description: channel.description,
-                importance: Notifications.AndroidImportance.HIGH,
+                importance: AndroidImportance.HIGH,
                 sound: "default",
                 enableVibrate: true,
                 vibrationPattern: [0, 250, 250, 250],
@@ -56,7 +76,7 @@ function normalizePermission(permission) {
     const granted =
         permission.granted ||
         permission.ios?.status ===
-            Notifications.IosAuthorizationStatus.PROVISIONAL;
+            IosAuthorizationStatus.PROVISIONAL;
 
     return {
         granted,
@@ -113,7 +133,7 @@ export async function sendLocalNotification({
 
         if (
             channel?.importance ===
-            Notifications.AndroidImportance.NONE
+            AndroidImportance.NONE
         ) {
             throw new Error(
                 "El canal de notificaciones está desactivado."

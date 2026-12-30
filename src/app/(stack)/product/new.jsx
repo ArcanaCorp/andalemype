@@ -13,7 +13,9 @@ import {
 } from "react-native";
 
 import * as Crypto from "expo-crypto";
-import { CameraView, useCameraPermissions } from "expo-camera";
+import { preparePhoto } from "../../../features/products/services/pending-photo";
+import { allowCamera } from "../../../lib/cameraPermission";
+import { CameraView } from "expo-camera";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -45,7 +47,7 @@ import {
 import {
     getProductOptions,
     pickProductImage,
-    uploadProductImage,
+
 } from "../../../features/products/services/product-options.service";
 
 const initialForm = {
@@ -108,9 +110,7 @@ function OptionsSheet({
     const insets = useSafeAreaInsets();
     const [search, setSearch] = useState("");
 
-    useEffect(() => {
-        if (!visible) setSearch("");
-    }, [visible, mode]);
+
 
     const query = normalize(search);
     const isCategory = mode === "category";
@@ -177,6 +177,8 @@ function OptionsSheet({
         <Modal
             visible={visible}
             transparent
+            statusBarTranslucent
+            navigationBarTranslucent
             animationType="slide"
             onRequestClose={onClose}
         >
@@ -185,7 +187,7 @@ function OptionsSheet({
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
             >
                 <Pressable
-                    style={styles.backdrop}
+                    style={StyleSheet.absoluteFill}
                     accessibilityLabel="Cerrar selector"
                     onPress={onClose}
                 />
@@ -311,10 +313,14 @@ function BarcodeScanner({ target, onClose, onScan }) {
 }
 
 export default function ProductNew() {
+    const { businessId, business } = useBusiness();
+    return <ProductForm key={businessId || "empty"} business={business} businessId={businessId} />;
+}
+
+function ProductForm({ businessId, business }) {
     const router = useRouter();
     const toast = useToast();
-    const { businessId, business } = useBusiness();
-    const [, requestCameraPermission] = useCameraPermissions();
+
 
     const [form, setForm] = useState(initialForm);
     const [image, setImage] = useState(null);
@@ -335,9 +341,12 @@ export default function ProductNew() {
     const saveLock = useRef(false);
     const pickLock = useRef(false);
     const pendingRequest = useRef(null);
-    const previousBusiness = useRef(null);
+
     const currentBusiness = useRef(businessId);
-    currentBusiness.current = businessId;
+    useEffect(() => {
+        currentBusiness.current = businessId;
+        return () => { currentBusiness.current = null; };
+    }, [businessId]);
 
     const currentOptions = optionsState.businessId === businessId
         ? optionsState.data : null;
@@ -348,29 +357,7 @@ export default function ProductNew() {
 
     useEffect(() => {
         let active = true;
-        if (previousBusiness.current !== businessId) {
-            previousBusiness.current = businessId;
-            // Nunca reutilizar imágenes o borradores entre negocios.
-            setForm(initialForm);
-            setImage(null);
-            setCategory(null);
-            setUnit(null);
-            setSheet(null);
-            setScanTarget(null);
-            pendingRequest.current = null;
-        }
-        if (!businessId) {
-            setOptionsState({ businessId, data: null, loading: false, error: "No se encontró el negocio." });
-            return;
-        }
-
-        setOptionsState((previous) => ({
-            businessId,
-            data: previous.businessId === businessId ? previous.data : null,
-            loading: true,
-            error: null,
-        }));
-
+        if (!businessId) return;
         getProductOptions(businessId)
             .then((data) => {
                 if (!active) return;
@@ -419,12 +406,7 @@ export default function ProductNew() {
     const openScanner = async (field) => {
         if (saveLock.current || pickLock.current) return;
         try {
-            const permission = await requestCameraPermission();
-            if (!permission.granted) {
-                toast.warning("Activa el permiso de cámara para escanear.");
-                return;
-            }
-            setScanTarget(field);
+            if (await allowCamera()) setScanTarget(field);
         } catch {
             toast.warning("No se pudo abrir la cámara.");
         }
@@ -483,7 +465,7 @@ export default function ProductNew() {
             const row = request.rows[0];
 
             if (image && !row.image_path) {
-                const path = await uploadProductImage(targetBusiness, image);
+                const path = await preparePhoto(targetBusiness, image);
                 row.image_id = image.id;
                 row.image_path = path;
             }
@@ -559,9 +541,7 @@ export default function ProductNew() {
                             <Text size="sm" weight="medium">{label}</Text>
                             <View style={styles.codeRow}>
                                 <View style={styles.column}>
-                                    <Input placeholder={placeholder} value={form[field]}
-                                        autoCapitalize="none" autoCorrect={false} maxLength={100}
-                                        editable={!busy} onChangeText={(value) => updateField(field, value)} />
+                                    <Input placeholder={placeholder} value={form[field]} autoCapitalize="none" autoCorrect={false} maxLength={100} editable={!busy} onChangeText={(value) => updateField(field, value)} />
                                 </View>
                                 <Button variant="secondary" icon={ScanBarcode} iconOnly disabled={busy}
                                     accessibilityLabel={"Escanear " + label} onPress={() => openScanner(field)} />
@@ -589,7 +569,7 @@ export default function ProductNew() {
                     {optionsState.error && (
                         <View style={styles.field}>
                             <Text size="sm" color="textSecondary">{optionsState.error}</Text>
-                            <Button variant="link" disabled={busy} onPress={() => setOptionsRefresh((value) => value + 1)}>
+                            <Button variant="link" disabled={busy} onPress={() => { setOptionsState(prev => ({ ...prev, loading:true })); setOptionsRefresh(value => value + 1); }}>
                                 Reintentar
                             </Button>
                         </View>
@@ -666,7 +646,7 @@ export default function ProductNew() {
                 </Button>
             </View>
 
-            <OptionsSheet visible={Boolean(sheet)} mode={sheet} options={currentOptions}
+            <OptionsSheet key={sheet || "closed"} visible={Boolean(sheet)} mode={sheet} options={currentOptions}
                 category={category} unit={unit}
                 onClose={() => setSheet(null)}
                 onSelectCategory={(value) => { setCategory(value); setSheet(null); }}
@@ -709,8 +689,7 @@ const styles = StyleSheet.create({
         padding: tokens.spacing[4], borderTopWidth: tokens.borderWidth.hairline,
         borderTopColor: tokens.colors.border, backgroundColor: tokens.colors.surface,
     },
-    modalRoot: { flex: 1, justifyContent: "flex-end" },
-    backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.38)" },
+    modalRoot: { flex: 1, justifyContent: "flex-end", backgroundColor: tokens.colors.overlay },
     sheet: {
         maxHeight: "82%", minHeight: "40%", padding: tokens.spacing[4], gap: tokens.spacing[3],
         backgroundColor: tokens.colors.surface, borderTopLeftRadius: tokens.radius.lg,

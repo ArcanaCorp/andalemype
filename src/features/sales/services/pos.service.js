@@ -1,8 +1,8 @@
+import { currentSeller, invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { supabase } from "../../../database/supabase/client";
 
 const SALE_ERRORS = {
     invalid_sale: "Los datos de la venta no son válidos.",
@@ -34,7 +34,7 @@ async function request(
     }
 
     const { data, error } =
-        await supabase.functions.invoke("mype-api", {
+        await invokeCloud("mype-api", {
             body: {
                 business_id: businessId,
                 action,
@@ -573,13 +573,7 @@ export async function registerPosSale(
     userId,
     payload
 ) {
-    const { data, error } =
-        await supabase.auth.getSession();
-
-    if (
-        error ||
-        data?.session?.user?.id !== userId
-    ) {
+    if (!userId || await currentSeller() !== userId) {
         throw new Error(
             "Debes iniciar sesión nuevamente."
         );

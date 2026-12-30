@@ -1,4 +1,4 @@
-import { supabase } from "../../../database/supabase/client";
+import { invokeCloud } from "../../../sync/client";
 import { formatMoney } from "../../products/services/products.service";
 
 const errorMessages = {
@@ -15,7 +15,7 @@ export const getDashboard = async (businessId) => {
         throw new Error("No se encontró el negocio.");
     }
 
-    const { data, error } = await supabase.functions.invoke(
+    const { data, error } = await invokeCloud(
         "mype-api",
         {
             body: {

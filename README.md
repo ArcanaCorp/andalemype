@@ -22,3 +22,9 @@ Con Ándale MYPE puedes:
 Ándale MYPE pertenece exclusivamente a **ARCANA CORP S.A.C.**
 
 **RUC:** 20612123901
+
+## Configuración local de Android
+
+Antes de compilar, coloca en la raíz el archivo `google-services.json` de la aplicación Android `com.arcanacorp2.andalemype` descargado desde Firebase. Git lo excluye y EAS lo incluye desde el equipo que inicia la compilación. En CI, restaura el archivo antes de empaquetar el proyecto.
+
+Mantén las variables locales en `.env.local` y configura las del perfil correspondiente en EAS. La clave privada de la cuenta de servicio de FCM V1 se gestiona en las credenciales de EAS. No la incluyas en el repositorio ni en el paquete de la app. Al añadir exclusiones a `.gitignore`, revisa también `.easignore`.

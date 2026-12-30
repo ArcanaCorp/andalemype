@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { supportsPush } from "../../../features/notifications/services/notification-runtime";
+import { registerPush, testPush, unregisterPush } from "../../../features/notifications/services/push";
 import {
     ActivityIndicator,
     Linking,
@@ -81,6 +84,7 @@ function SettingItem({
 
 function NotificationSettings({ businessId }) {
     const toast = useToast();
+    const [pushBusy, setPushBusy] = useState(false);
 
     const {
         preferences,
@@ -101,10 +105,43 @@ function NotificationSettings({ businessId }) {
     } = useNotificationSettings(businessId);
 
     const disabled =
-        loading || saving || !preferences;
+        loading || saving || pushBusy || !preferences;
 
     const deviceBusy =
-        testing || requestingPermission;
+        testing || requestingPermission || pushBusy;
+
+    const handlePush = async (value) => {
+        if (deviceBusy || disabled) return;
+        setPushBusy(true);
+        try {
+            if (value && !permission?.granted) {
+                const grant = await enablePermissions();
+                if (!grant?.success) throw new Error("Activa las notificaciones en los ajustes del dispositivo.");
+            }
+            if (value) await registerPush(businessId);
+            const result = await togglePreference("push_enabled", value);
+            if (!result.success) throw new Error(result.error);
+            if (!value) await unregisterPush(businessId);
+            toast.success(value ? "Avisos push activados." : "Avisos push desactivados.");
+        } catch (error) {
+            toast.warning(error.message);
+        } finally {
+            setPushBusy(false);
+        }
+    };
+
+    const handlePushTest = async () => {
+        if (deviceBusy) return;
+        setPushBusy(true);
+        try {
+            await testPush(businessId);
+            toast.success("Prueba en cola. Puede tardar hasta un minuto.");
+        } catch (error) {
+            toast.warning(error.message);
+        } finally {
+            setPushBusy(false);
+        }
+    };
 
     const allStockEnabled =
         preferences?.stock_low &&
@@ -388,8 +425,7 @@ function NotificationSettings({ businessId }) {
                                 size="xs"
                                 color="textSecondary"
                             >
-                                El envío automático de resúmenes
-                                está pendiente de implementación.
+                                Con los avisos push activos, recibirás el resumen del día anterior a las 8 a. m. del negocio.
                             </Text>
                         </View>
 
@@ -405,13 +441,8 @@ function NotificationSettings({ businessId }) {
                                     title="Avisos push"
                                     description="Preferencia de recepción de avisos en tus dispositivos."
                                     value={preferences.push_enabled}
-                                    disabled={disabled}
-                                    onChange={(value) =>
-                                        handleToggle(
-                                            "push_enabled",
-                                            value
-                                        )
-                                    }
+                                    disabled={disabled || !supportsPush}
+                                    onChange={handlePush}
                                 />
                             </View>
 
@@ -419,7 +450,9 @@ function NotificationSettings({ businessId }) {
                                 size="xs"
                                 color="textSecondary"
                             >
-                                El envío remoto todavía no está habilitado.
+                                {supportsPush
+                                    ? "La preferencia se comparte en el negocio. Cada celular necesita permiso para recibir avisos."
+                                    : "Instala la app de Ándale MYPE para recibir avisos push. En Expo Go puedes probar los avisos locales."}
                             </Text>
                         </View>
 
@@ -479,7 +512,7 @@ function NotificationSettings({ businessId }) {
                         >
                             {testing
                                 ? "Enviando notificación..."
-                                : "Enviar notificación de prueba"}
+                                : "Probar notificación local"}
                         </Button>
 
                         <Text
@@ -490,6 +523,10 @@ function NotificationSettings({ businessId }) {
                             Esta prueba no requiere conexión
                             a internet.
                         </Text>
+                        <Button fullWidth icon={Send} disabled={!supportsPush || deviceBusy || !preferences?.push_enabled}
+                            onPress={handlePushTest}>
+                            {pushBusy ? "Conectando..." : "Probar push desde Supabase"}
+                        </Button>
                     </View>
 
                     {permission &&

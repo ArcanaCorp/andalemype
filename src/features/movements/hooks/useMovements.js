@@ -1,3 +1,4 @@
+import { useSyncRefresh } from "../../../sync/useSyncRefresh";
 import {
     useCallback,
     useEffect,
@@ -146,6 +147,8 @@ export const useMovementPages = ({
         },
         [enabled, scope, requestPage]
     );
+
+    useSyncRefresh(refresh);
 
     // ESCUCHAR CAMBIOS EN LA CONSULTA
 

@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import { useFocusEffect } from "expo-router";
+import { useSyncRefresh } from "../../../sync/useSyncRefresh";
 
 import {
     getNotifications,
@@ -61,6 +62,7 @@ export function useNotifications(businessId) {
         }
     }, [businessId]);
 
+    useSyncRefresh(loadNotifications);
     useFocusEffect(
         useCallback(() => {
             loadNotifications();

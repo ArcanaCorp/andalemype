@@ -1,3 +1,4 @@
+import { useSyncRefresh } from "../../../sync/useSyncRefresh";
 import {
     useCallback,
     useEffect,
@@ -224,6 +225,8 @@ export const useReports = () => {
         },
         [businessId, commit]
     );
+
+    useSyncRefresh(refresh);
 
     // CARGA INICIAL
 

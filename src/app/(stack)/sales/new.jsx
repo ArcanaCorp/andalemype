@@ -3,6 +3,7 @@ import {
     useState,
     useRef,
 } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
     ActivityIndicator,
@@ -13,11 +14,12 @@ import {
     View,
 } from "react-native";
 
+import { allowCamera } from "../../../lib/cameraPermission";
 import { useRouter } from "expo-router";
 
 import {
     CameraView,
-    useCameraPermissions,
+
 } from "expo-camera";
 
 import {
@@ -84,15 +86,18 @@ function PickerModal({
     children,
     onClose,
 }) {
+    const insets = useSafeAreaInsets();
     return (
         <Modal
             visible={visible}
             animationType="slide"
             transparent
+            statusBarTranslucent
+            navigationBarTranslucent
             onRequestClose={onClose}
         >
             <View style={styles.modalOverlay}>
-                <View style={styles.modalContent}>
+                <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, tokens.spacing[4]) }]}>
                     <View style={styles.modalHeader}>
                         <Text size="xl" weight="bold">
                             {title}
@@ -146,12 +151,11 @@ function ProductPicker({
         const requestId =
             ++requestRef.current;
 
-        setLoading(true);
-        setError(null);
-        setProducts([]);
-        setHasMore(false);
-
         const timeout = setTimeout(async () => {
+            setLoading(true);
+            setError(null);
+            setProducts([]);
+            setHasMore(false);
             try {
                 const result = await getPosProducts(
                     businessId,
@@ -359,10 +363,7 @@ function NewSaleContent({
     const router = useRouter();
     const toast = useToast();
 
-    const [
-        permission,
-        requestPermission,
-    ] = useCameraPermissions();
+
 
     const [picker, setPicker] =
         useState(null);
@@ -466,18 +467,7 @@ function NewSaleContent({
 
     const handleOpenCamera = async () => {
         try {
-            const result = permission?.granted
-                ? permission
-                : await requestPermission();
-
-            if (!result.granted) {
-                toast.warning(
-                    "Debes permitir el acceso a la cámara."
-                );
-
-                return;
-            }
-
+            if (!await allowCamera()) return;
             scanLock.current = false;
             setCameraVisible(true);
         } catch {
@@ -1184,7 +1174,7 @@ function NewSaleContent({
                                     setPicker(null);
 
                                     router.push(
-                                        "/(stack)/payments"
+                                        "/(stack)/settings/payments"
                                     );
                                 }}
                             >
@@ -1415,7 +1405,7 @@ const styles = StyleSheet.create({
     modalOverlay: {
         flex: 1,
         justifyContent: "flex-end",
-        backgroundColor: "rgba(0,0,0,0.35)",
+        backgroundColor: tokens.colors.overlay,
     },
 
     modalContent: {

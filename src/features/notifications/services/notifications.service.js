@@ -1,5 +1,5 @@
+import { invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
-import { supabase } from "../../../database/supabase/client";
 
 const FIELDS = [
     "stock_low",
@@ -13,7 +13,7 @@ async function request(businessId, action, payload = {}) {
         throw new Error("No se encontró el negocio.");
     }
 
-    const { data, error } = await supabase.functions.invoke(
+    const { data, error } = await invokeCloud(
         "mype-api",
         {
             body: {

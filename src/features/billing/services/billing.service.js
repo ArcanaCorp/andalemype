@@ -1,4 +1,4 @@
-import { supabase } from "../../../database/supabase/client";
+import { invokeCloud } from "../../../sync/client";
 
 const APPLICATION_CODE = "andale_mype";
 
@@ -30,7 +30,7 @@ const resolveError = async (error) => {
 
 const invoke = async (functionName, body = {}) => {
     try {
-        const { data, error } = await supabase.functions.invoke(
+        const { data, error } = await invokeCloud(
             functionName,
             { body }
         );

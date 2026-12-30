@@ -31,7 +31,14 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
+*.apk
+*.aab
+*firebase-adminsdk*.json
+*service-account*.json
+credentials.json
 
 # typescript
 *.tsbuildinfo
@@ -41,3 +48,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Firebase Android client config (included in EAS uploads only)
+/google-services.json

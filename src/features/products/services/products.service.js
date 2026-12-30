@@ -1,5 +1,5 @@
+import { invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
-import { supabase } from "../../../database/supabase/client";
 
 const errors = {
     duplicate_sku: "Ya existe un producto con ese SKU.",
@@ -17,7 +17,7 @@ const invoke = async (businessId, action, payload = {}) => {
         throw new Error("No se encontró el negocio.");
     }
 
-    const { data, error } = await supabase.functions.invoke(
+    const { data, error } = await invokeCloud(
         "mype-api",
         {
             body: {

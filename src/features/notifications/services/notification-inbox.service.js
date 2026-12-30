@@ -1,5 +1,5 @@
+import { invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
-import { supabase } from "../../../database/supabase/client";
 
 const PAGE_SIZE = 100;
 
@@ -13,7 +13,7 @@ async function request(
     }
 
     const { data, error } =
-        await supabase.functions.invoke("mype-api", {
+        await invokeCloud("mype-api", {
             body: {
                 business_id: businessId,
                 action,

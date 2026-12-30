@@ -1,9 +1,9 @@
+import { invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
 import * as XLSX from "xlsx";
 import * as Sharing from "expo-sharing";
 import { File, Paths } from "expo-file-system";
 
-import { supabase } from "../../../database/supabase/client";
 import { movementTypes } from "../../movements/services/movements.service";
 
 // SECCIONES DE REPORTES
@@ -32,7 +32,7 @@ const invoke = async (
         throw new Error("No se encontró el negocio.");
     }
 
-    const { data, error } = await supabase.functions.invoke(
+    const { data, error } = await invokeCloud(
         "mype-api",
         {
             body: {

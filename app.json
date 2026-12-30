@@ -2,7 +2,7 @@
   "expo": {
     "name": "¡Ándale MYPE!",
     "slug": "andalemype",
-    "version": "1.0.1",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "andalemype",
@@ -12,6 +12,7 @@
       "bundleIdentifier": "com.arcanacorp2.andalemype"
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -19,7 +20,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": [],
+      "permissions": ["android.permission.CAMERA"],
       "package": "com.arcanacorp2.andalemype"
     },
     "web": {
@@ -52,12 +53,13 @@
         "expo-image-picker",
         {
           "photosPermission": "¡Ándale MYPE! necesita acceder a tus fotos para seleccionar imágenes de tu negocio y productos.",
-          "cameraPermission": false,
+          "cameraPermission": "Permite a Ándale MYPE escanear códigos y tomar fotos de productos.",
           "microphonePermission": false
         }
       ],
       "expo-notifications",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withCameraPermission"
     ],
     "experiments": {
       "typedRoutes": false,

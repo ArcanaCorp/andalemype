@@ -1,3 +1,4 @@
+import { useSyncRefresh } from "../../../sync/useSyncRefresh";
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useBusiness } from "../../business/hooks/useBusiness";
@@ -125,6 +126,8 @@ export const useDashboard = () => {
         }
 
     }, [businessId]);
+
+    useSyncRefresh(refresh);
 
     // ACTUALIZAR AL ENTRAR A LA PANTALLA
 

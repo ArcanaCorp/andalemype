@@ -1,3 +1,4 @@
+import { useSyncRefresh } from "../../../sync/useSyncRefresh";
 import {
     useState,
     useEffect,
@@ -219,6 +220,8 @@ export function useSales(
             };
         }, [loadSales])
     );
+
+    useSyncRefresh(loadSales);
 
     // PAGINACIÓN
 

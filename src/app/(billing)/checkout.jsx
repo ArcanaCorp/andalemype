@@ -70,6 +70,7 @@ export default function CheckoutScreen() {
 
     const {
         getPlanById,
+        confirmPayment,
         refreshBilling,
         isChecking,
         requiresPayment
@@ -155,6 +156,11 @@ export default function CheckoutScreen() {
             }
 
             // Siempre consultamos el estado real de billing.
+            if (result.success && paymentStatus === "succeeded") {
+                await confirmPayment(result.data.payment_id ?? attempt.id);
+                return;
+            }
+
             const billingResult = await refreshBilling();
 
             if (billingResult.cancelled) return;

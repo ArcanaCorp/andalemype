@@ -37,6 +37,7 @@ export function BillingProvider({ children }) {
     const [state, setState] = useState(() => createInitialState(scope));
 
     const requestRef = useRef(0);
+    const approvedPayment = useRef(null);
 
     const refreshBilling = useCallback(async () => {
         if (!scope || !businessId) {
@@ -65,6 +66,22 @@ export function BillingProvider({ children }) {
             };
         }
 
+        // El cobro puede confirmarse antes de que la licencia esté disponible.
+        const approved = approvedPayment.current;
+        if (approved?.scope === scope && (
+            !result.success ||
+            ["payment_required", "payment_pending"].includes(result.data?.status) ||
+            (result.data?.status === "active" && !result.data.license)
+        )) {
+            setState({
+                ...createInitialState(scope),
+                status: "payment_pending",
+                payment: approved.payment,
+                isChecking: false
+            });
+            return result;
+        }
+
         if (!result.success || !VALID_STATUSES.includes(result.data?.status)) {
             const error = result.error || "No se pudo verificar tu suscripción.";
 
@@ -82,6 +99,7 @@ export function BillingProvider({ children }) {
         }
 
         const data = result.data;
+        approvedPayment.current = null;
 
         setState({
             scope,
@@ -98,8 +116,17 @@ export function BillingProvider({ children }) {
 
     }, [scope, businessId]);
 
+    const confirmPayment = useCallback((paymentId) => {
+        approvedPayment.current = {
+            scope,
+            payment: { payment_id: paymentId, status: "succeeded" }
+        };
+        return refreshBilling();
+    }, [scope, refreshBilling]);
+
     useEffect(() => {
         requestRef.current += 1;
+        approvedPayment.current = null;
 
         setState(createInitialState(scope));
 
@@ -171,12 +198,14 @@ export function BillingProvider({ children }) {
 
         requiresOwner: currentState.status === "license_required",
 
+        confirmPayment,
         refreshBilling,
         getPlanById,
         hasFeature
 
     }), [
         currentState,
+        confirmPayment,
         refreshBilling,
         getPlanById,
         hasFeature

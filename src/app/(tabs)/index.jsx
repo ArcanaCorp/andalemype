@@ -1,27 +1,7 @@
-import {
-    ActivityIndicator,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    View,
-} from "react-native";
-
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-
-import {
-    Bell,
-    Package,
-    TriangleAlert,
-    PackageX,
-    Wallet,
-    ShoppingCart,
-    PackagePlus,
-    ArrowLeftRight,
-} from "lucide-react-native";
-
+import { Bell, Package, TriangleAlert, PackageX, Wallet, ShoppingCart, PackagePlus, ArrowLeftRight } from "lucide-react-native";
 import { tokens } from "../../theme/tokens";
-
 import Text from "../../components/ui/Text";
 import Button from "../../components/ui/Button";
 
@@ -30,6 +10,7 @@ import SalesSummary from "../../features/dashboard/components/SalesSummary";
 import RecentMovements from "../../features/dashboard/components/RecentMovements";
 
 import { useBusiness } from "../../features/business/hooks/useBusiness";
+import SyncStatus from "../../components/shared/SyncStatus";
 import { useDashboard } from "../../features/dashboard/hooks/useDashboard";
 
 export default function Home() {
@@ -111,6 +92,7 @@ export default function Home() {
                 />
             }
         >
+
 
             {/* ENCABEZADO */}
 
@@ -194,6 +176,8 @@ export default function Home() {
             {!isLoading && dashboard && (
 
                 <>
+
+                    <SyncStatus />
 
                     {/* RESUMEN DE VENTAS */}
 

@@ -6,7 +6,7 @@
 
 Está desarrollada con React Native y Expo utilizando JavaScript, sin TypeScript.
 
-La aplicación utiliza una arquitectura Local First: todas las operaciones comerciales se registran primero en la base de datos local SQLite y posteriormente se sincronizan automáticamente con Supabase cuando existe conectividad.
+La aplicación móvil utiliza Online First. Con conexión, la aplicación consulta y confirma las operaciones en Supabase y mantiene una copia completa de los datos comerciales autorizados en SQLite. Sin conexión, permite vender, consultar, crear, editar y registrar movimientos en el dispositivo. La versión web conserva el transporte directo a Supabase.
 
 Un negocio puede utilizar varios dispositivos asociados a una misma cuenta. Cada dispositivo conserva su propia base de datos local y sincroniza sus operaciones con el negocio central.
 
@@ -14,7 +14,7 @@ Un negocio puede utilizar varios dispositivos asociados a una misma cuenta. Cada
 
 - Mantener una estructura modular y fácil de mantener.
 - Separar interfaz, lógica de negocio y persistencia.
-- Permitir funcionamiento completo sin conexión.
+- Mantener la operación comercial sin conexión tras la primera descarga. La contratación de suscripciones y otros servicios externos requieren Internet.
 - Sincronizar automáticamente información entre dispositivos.
 - Evitar duplicación de datos y operaciones.
 - Facilitar la incorporación de nuevas funcionalidades.
@@ -34,7 +34,7 @@ Un negocio puede utilizar varios dispositivos asociados a una misma cuenta. Cada
 | Expo SQLite | Base de datos local |
 | Supabase | Backend y almacenamiento remoto |
 | PostgreSQL | Base de datos remota |
-| Supabase Realtime | Recepción de cambios remotos |
+| mype-api / sync.pull | Descarga paginada de cambios remotos |
 | Expo Network | Detección de conectividad |
 | Expo Notifications | Notificaciones |
 | Expo Print | Generación de documentos PDF |
@@ -286,35 +286,13 @@ Se divide en dos entornos.
 
 ### sqlite/
 
-Base de datos local principal.
+En Android e iOS, **store.js** crea la base andale-commercial.db y aplica la migración inicial mediante PRAGMA user_version. La conexión privada serializa las transacciones. El esquema usa tres tablas.
 
-```text
-database/sqlite/
-├── client.js
-├── migrations/
-├── repositories/
-└── helpers/
-```
+- **records** guarda cada entidad como JSON. La capa 0 contiene la copia recibida. Las capas superiores corresponden a operaciones locales pendientes y tienen prioridad de lectura.
+- **queue** conserva la operación, su UUID, el resultado local y los errores de envío. Las confirmaciones recientes permiten reconocer reintentos del punto de venta.
+- **meta** conserva el cursor, la preparación inicial y datos de acceso. Cada negocio se identifica por usuario y negocio. El onboarding se guarda por usuario.
 
-#### client.js
-
-Inicializa y administra la conexión SQLite.
-
-#### migrations/
-
-Contiene migraciones incrementales para crear y actualizar el esquema local.
-
-Cada modificación estructural debe registrarse mediante una migración.
-
-#### repositories/
-
-Implementa consultas locales y operaciones CRUD.
-
-Los repositorios pertenecientes a una feature se ubican preferentemente dentro de su módulo. Esta carpeta puede reservarse para repositorios realmente compartidos.
-
-#### helpers/
-
-Funciones comunes para transacciones, consultas y operaciones de SQLite.
+La separación por ámbito es lógica. La base usa el almacenamiento privado de la aplicación, sin cifrado adicional de SQLite. Cerrar sesión conserva los pendientes para la siguiente sesión de la misma cuenta.
 
 ### supabase/
 
@@ -335,60 +313,29 @@ Las operaciones remotas de sincronización se mantienen separadas de las consult
 
 ## 8. Directorio src/sync/
 
-Responsabilidad: sincronización bidireccional entre SQLite y Supabase.
+- **client.native.js** inicia la sincronización con una sesión y licencia activas. Escucha cambios de red y el retorno al primer plano. Mientras la app está activa vuelve a comprobar cada minuto. **client.js** mantiene el transporte web.
+- **engine.js** descarga bootstrap, products.options y las páginas de entity.list, aplica sync.pull y marca la copia lista. Una primera descarga incompleta se reinicia con conexión. Después se usa el cursor incremental.
+- **mutations.js** valida y aplica ventas, anulaciones, movimientos, importaciones, edición y archivado. El número LOCAL de una venta se sustituye por la numeración del servidor al sincronizar.
+- **queries.js** construye las respuestas locales para el punto de venta, las consultas, el panel y los reportes.
+- **useSyncRefresh.js** actualiza las listas visibles cuando cambia el cursor, la conectividad o la cola.
 
-```text
-sync/
-├── engine/
-├── queue/
-├── inbound/
-├── outbound/
-├── conflicts/
-└── sync.service.js
-```
+### Límites de operación
 
-### engine/
+El primer acceso y la primera descarga requieren conexión. Se puede recuperar una licencia previamente validada si sigue vigente y la sesión está disponible. Los pagos de suscripción, la consulta de documentos externos, las cargas de archivos y los respaldos remotos siguen requiriendo Internet. La sincronización se reanuda al abrir la aplicación si el sistema la suspendió.
 
-Controla el ciclo de sincronización.
+Inicio y Configuración muestran pendientes y permiten reintentar. Un rechazo por versión, permisos o stock requiere revisar el caso. Reintentar no fuerza una sobrescritura. No borrar los datos de la aplicación con operaciones pendientes.
 
-Responsabilidades:
+### Verificación
 
-- Iniciar sincronización.
-- Coordinar procesos.
-- Detectar operaciones pendientes.
-- Gestionar reintentos.
-- Evitar ejecuciones simultáneas.
+Ejecutar **node --test scripts/sync.test.cjs scripts/sync.postgres.test.cjs** con Node 24. El primer archivo usa SQLite y respuestas simuladas. Para el segundo se necesita **@electric-sql/pglite 0.6.4** en el directorio de módulos de pruebas o en NODE_PATH. Si falta, Node marca la prueba como omitida. La prueba abre dos bases SQLite independientes y una instancia PostgreSQL en memoria que carga scripts/fixtures/commerce.pg.sql. Este extracto de las funciones de Supabase usa datos ficticios, simula permisos, perfil y alertas y nunca debe desplegarse.
 
-### queue/
-
-Administra las operaciones pendientes de sincronización.
-
-Implementa el patrón Outbox.
-
-### inbound/
-
-Recibe cambios desde Supabase y actualiza SQLite.
-
-### outbound/
-
-Envía operaciones locales a Supabase.
-
-### conflicts/
-
-Contiene las reglas de resolución de conflictos.
-
-No todas las entidades tendrán la misma estrategia de resolución.
-
-Por ejemplo, los movimientos de inventario y ventas deben conservar su trazabilidad.
-
-### sync.service.js
-
-Punto de entrada para iniciar y consultar el estado de sincronización.
+En dispositivo, completar la primera descarga, activar modo avión, registrar dos ventas y un movimiento, reabrir, recuperar la red y comparar UUID, stock y numeración con Supabase desde otro dispositivo. Dos dispositivos desconectados pueden vender las mismas últimas unidades. En ese caso Supabase decide qué operación se confirma. Una venta rechazada deja de afectar los reportes y el stock local, pero se conserva en la cola para revisión. Antes de reintentarla, verificar la entrega y corregir las existencias si procede.
 
 ### Reglas
 
-- Toda operación comercial se guarda primero en SQLite.
-- La operación y su registro Outbox se guardan en una misma transacción.
+- Antes de enviar una escritura, se persisten su identificador y sus datos en el Outbox. Con conexión se intenta confirmar inmediatamente en Supabase y se guarda la respuesta en SQLite junto con la confirmación del envío.
+- Sin conexión o con una respuesta incierta, la operación comercial y su estado pendiente se aplican en una misma transacción local. Un rechazo explícito del servidor se trata como error o conflicto.
+- Al recuperar conectividad, al iniciar y al volver a primer plano, se reenvían pendientes en orden de registro y se descargan cambios mediante `sync.pull`. Las páginas se preparan en una tabla temporal. Al completar la descarga, una sola transacción publica el lote, avanza el cursor y recalcula las reservas pendientes sobre el saldo confirmado.
 - Las operaciones tienen identificadores únicos.
 - Los reintentos deben ser idempotentes.
 - No se eliminan operaciones pendientes sin confirmación.
@@ -668,7 +615,7 @@ La lógica comercial no debe duplicarse innecesariamente entre SQLite y PostgreS
 
 ## Persistencia
 
-1. SQLite es la primera fuente de lectura y escritura.
+1. Se prioriza Supabase con conexión. SQLite conserva los datos del negocio y permite continuar cuando falla la red.
 2. No se consulta Supabase directamente desde las pantallas.
 3. Las operaciones críticas deben utilizar transacciones.
 4. Las migraciones deben ser incrementales.
@@ -731,8 +678,7 @@ Toda funcionalidad nueva debe seguir este orden:
 
 Ándale Mype debe mantener siempre estos principios:
 
-- Local First.
-- Offline First.
+- Online First con continuidad operativa sin conexión.
 - Modularidad pragmática.
 - Separación de responsabilidades.
 - Persistencia transaccional.

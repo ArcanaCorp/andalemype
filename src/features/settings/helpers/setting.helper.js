@@ -84,5 +84,5 @@ export const menu = [
                 external: true,
             },
         ],
-    },
+    }
 ];

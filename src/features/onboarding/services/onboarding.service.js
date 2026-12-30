@@ -1,4 +1,4 @@
-import { supabase } from "../../../database/supabase/client";
+import { invokeCloud } from "../../../sync/client";
 
 const BUSINESS_TYPES = [
     "restaurant",
@@ -53,7 +53,7 @@ const resolveError = async (error) => {
 
 export const getOnboardingStatus = async () => {
     try {
-        const { data, error } = await supabase.functions.invoke(
+        const { data, error } = await invokeCloud(
             "onboarding-status",
             {
                 body: {}
@@ -113,7 +113,7 @@ export const completeOnboarding = async ({
             );
         }
 
-        const { data, error } = await supabase.functions.invoke(
+        const { data, error } = await invokeCloud(
             "onboarding-complete",
             {
                 body: {

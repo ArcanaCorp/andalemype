@@ -1,6 +1,6 @@
+import { invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
 
-import { supabase } from "../../../database/supabase/client";
 
 import {
     lookupSupplierDocument,
@@ -33,7 +33,7 @@ async function invoke(functionName, body) {
         throw new Error("No se encontró el negocio.");
     }
 
-    const { data, error } = await supabase.functions.invoke(
+    const { data, error } = await invokeCloud(
         functionName,
         { body }
     );

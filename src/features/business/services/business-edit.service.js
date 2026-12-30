@@ -1,3 +1,4 @@
+import { invokeCloud } from "../../../sync/client";
 import * as Crypto from "expo-crypto";
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -37,7 +38,7 @@ async function invoke(
         throw new Error("No se encontró el negocio.");
     }
 
-    const { data, error } = await supabase.functions.invoke(
+    const { data, error } = await invokeCloud(
         functionName,
         {
             body: {

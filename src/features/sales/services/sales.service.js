@@ -1,4 +1,4 @@
-import { supabase } from "../../../database/supabase/client";
+import { invokeCloud } from "../../../sync/client";
 
 export const SALES_PAGE_SIZE = 30;
 
@@ -27,7 +27,7 @@ async function request(
     }
 
     const { data, error } =
-        await supabase.functions.invoke("mype-api", {
+        await invokeCloud("mype-api", {
             body: {
                 business_id: businessId,
                 action,
